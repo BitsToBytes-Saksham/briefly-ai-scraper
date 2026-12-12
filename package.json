@@ -1,0 +1,21 @@
+{
+  "name": "briefly-ai-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn public webpages into clear, concise AI summaries.",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "dev": "node --watch --env-file=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check public/app.js && node --test"
+  },
+  "dependencies": {
+    "parse5": "^7.3.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "ipaddr.js": "^2.2.0",
+    "undici": "^6.21.3"
+  }
+}
