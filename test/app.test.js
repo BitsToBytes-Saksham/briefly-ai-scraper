@@ -83,7 +83,7 @@ test('API validates input, returns summary metadata, and serves the frontend', a
   assert.equal(invalid.status, 400);
   const malformed = await fetch(`${base}/api/summarize`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
   assert.equal(malformed.status, 400);
-  assert.match(await (await fetch(base)).text(), /The web, in/);
+  assert.match(await (await fetch(base)).text(), /aria-label="Webpage summarizer"/);
   assert.equal((await fetch(`${base}/api/missing`)).status, 404);
 });
 

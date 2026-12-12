@@ -1,18 +1,92 @@
-const form = document.querySelector('#summary-form');
-const input = document.querySelector('#url');
-const submit = document.querySelector('#submit-button');
-const label = document.querySelector('#button-label');
-const error = document.querySelector('#form-error');
-const empty = document.querySelector('#empty-state');
-const loading = document.querySelector('#loading-state');
-const result = document.querySelector('#result');
-const copy = document.querySelector('#copy-button');
+const $ = selector => document.querySelector(selector);
+const form = $('#summary-form');
+const input = $('#url');
+const submit = $('#submit-button');
+const label = $('#button-label');
+const error = $('#form-error');
+const loading = $('#loading-state');
+const result = $('#result');
+const copy = $('#copy-button');
+const focusButton = $('#focus-button');
+const aboutDialog = $('#about-dialog');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let currentResult = null;
+let activeRequest = null;
 let busy = false;
+let userPaused = false;
+try { userPaused = localStorage.getItem('briefly-motion-paused') === 'true'; } catch { /* Storage is optional. */ }
+
+function scrollToElement(element) {
+  element.scrollIntoView({ behavior: reducedMotion.matches || userPaused ? 'instant' : 'smooth', block: 'start' });
+}
+
+function setFocusMode(enabled) {
+  document.body.classList.toggle('focus-mode', enabled);
+  focusButton.setAttribute('aria-pressed', String(enabled));
+  focusButton.textContent = enabled ? 'Exit focus' : 'Focus mode';
+}
+
+function updateMotion() {
+  const paused = userPaused || reducedMotion.matches;
+  document.body.classList.toggle('motion-paused', paused);
+  $('#motion-button').setAttribute('aria-pressed', String(paused));
+  $('#motion-button').setAttribute('aria-label', reducedMotion.matches ? 'Motion reduced by system preference' : paused ? 'Resume decorative motion' : 'Pause decorative motion');
+  $('#motion-label').textContent = paused ? 'Motion off' : 'Motion on';
+}
+updateMotion();
+reducedMotion.addEventListener('change', updateMotion);
+$('#motion-button').addEventListener('click', () => {
+  if (reducedMotion.matches) {
+    $('#copy-status').textContent = 'Motion is reduced to respect your device accessibility preference.';
+    return;
+  }
+  userPaused = !userPaused;
+  try { localStorage.setItem('briefly-motion-paused', String(userPaused)); } catch { /* Storage is optional. */ }
+  updateMotion();
+});
+
+document.querySelectorAll('[data-demo]').forEach(button => {
+  button.addEventListener('click', () => {
+    $('#clarity-machine').dataset.view = button.dataset.demo;
+    document.querySelectorAll('[data-demo]').forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+  });
+});
+
+function setBusy(value) {
+  busy = value;
+  submit.disabled = value;
+  input.readOnly = value;
+  document.querySelectorAll('.example').forEach(button => button.disabled = value);
+  label.textContent = value ? 'Loading…' : 'Summarize';
+  loading.hidden = !value;
+}
 
 function showError(message) {
   error.textContent = message;
   error.hidden = false;
+}
+
+function renderResult(data) {
+  currentResult = data;
+  const words = `${data.summary} ${data.takeaways.join(' ')}`.trim().split(/\s+/).length;
+  $('#result-title').textContent = data.title;
+  const source = $('#source-link');
+  source.href = data.url;
+  source.textContent = new URL(data.url).hostname.replace(/^www\./, '') + ' ↗';
+  $('#original-link').href = data.url;
+  $('#source-stats').textContent = `${data.wordCount.toLocaleString()} words`;
+  $('#brief-stats').textContent = `${words.toLocaleString()} words`;
+  $('#reading-time').textContent = `~${Math.max(1, Math.ceil(words / 220))} min read`;
+  $('#summary-text').textContent = data.summary;
+  $('#takeaway-list').replaceChildren(...data.takeaways.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+  $('#elapsed').textContent = `${(data.elapsedMs / 1000).toFixed(1)} seconds`;
+  $('#truncation-note').hidden = !data.truncated;
+  copy.textContent = 'Copy summary';
+  result.hidden = false;
 }
 
 form.addEventListener('submit', async event => {
@@ -32,69 +106,122 @@ form.addEventListener('submit', async event => {
     return;
   }
   input.value = url;
-  busy = true;
-  submit.disabled = true;
-  input.readOnly = true;
-  document.querySelectorAll('.example').forEach(button => button.disabled = true);
-  label.textContent = 'Loading…';
-  empty.hidden = true;
+  setFocusMode(false);
+  setBusy(true);
   result.hidden = true;
-  loading.hidden = false;
-  document.querySelector('#loading-message').textContent = 'Reading the page and finding the essentials.';
-  const timer = setTimeout(() => { document.querySelector('#loading-message').textContent = 'Still working. Some webpages take a little longer to read.'; }, 8000);
+  $('#loading-message').textContent = 'Reading the page and bringing the essentials together.';
+  scrollToElement($('#workspace'));
+  const controller = new AbortController();
+  activeRequest = controller;
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 55000);
+  const messageTimer = setTimeout(() => { $('#loading-message').textContent = 'Still on it. Some pages have a little more to say.'; }, 8000);
+  let succeeded = false;
   try {
     const response = await fetch('/api/summarize', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }), signal: AbortSignal.timeout(55000),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }), signal: controller.signal,
     });
     let data;
-    try { data = await response.json(); } catch { throw new Error('The server could not complete your request. Please try again.'); }
+    try { data = await response.json(); } catch {
+      if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      throw new Error('The server could not complete your request. Please try again.');
+    }
     if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-    currentResult = data;
-    document.querySelector('#result-title').textContent = data.title;
-    const source = document.querySelector('#source-link');
-    source.href = data.url;
-    source.textContent = new URL(data.url).hostname.replace(/^www\./, '') + ' ↗';
-    document.querySelector('#source-stats').textContent = `${data.wordCount.toLocaleString()} words in source`;
-    document.querySelector('#summary-text').textContent = data.summary;
-    document.querySelector('#takeaway-list').replaceChildren(...data.takeaways.map(text => {
-      const li = document.createElement('li');
-      li.textContent = text;
-      return li;
-    }));
-    document.querySelector('#elapsed').textContent = `${(data.elapsedMs / 1000).toFixed(1)}s`;
-    document.querySelector('#truncation-note').hidden = !data.truncated;
-    copy.textContent = 'Copy summary';
-    result.hidden = false;
-    result.focus({ preventScroll: true });
-    result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
+    // Cancellation must not reveal a stale response that arrived at the same time.
+    if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    renderResult(data);
+    succeeded = true;
   } catch (failure) {
-    showError(failure.name === 'TimeoutError' ? 'This request took too long. Please try another page.' : failure instanceof TypeError ? 'Could not reach the server. Check your connection and try again.' : failure.message);
-    empty.hidden = false;
+    if (controller.signal.aborted && !timedOut) {
+      $('#copy-status').textContent = 'Request canceled. You can try another link.';
+    } else {
+      showError(timedOut ? 'This request took too long. Please try another page.' : failure instanceof TypeError ? 'Could not reach the server. Check your connection and try again.' : failure.message);
+    }
+    // Preserve the last successful brief if a later request fails or is canceled.
+    if (currentResult) result.hidden = false;
   } finally {
-    clearTimeout(timer);
-    busy = false;
-    submit.disabled = false;
-    input.readOnly = false;
-    document.querySelectorAll('.example').forEach(button => button.disabled = false);
-    label.textContent = 'Summarize';
-    loading.hidden = true;
+    clearTimeout(timeout);
+    clearTimeout(messageTimer);
+    activeRequest = null;
+    setBusy(false);
+    if (succeeded) {
+      result.focus({ preventScroll: true });
+      scrollToElement(result);
+    } else {
+      input.focus({ preventScroll: true });
+    }
   }
 });
 
+$('#cancel-button').addEventListener('click', () => activeRequest?.abort());
 document.querySelectorAll('.example').forEach(button => button.addEventListener('click', () => {
   input.value = button.dataset.url;
   form.requestSubmit();
 }));
 
+function resultText() {
+  return `${currentResult.title}\n${currentResult.url}\n\n${currentResult.summary}\n\nKEY TAKEAWAYS\n${currentResult.takeaways.map(item => `• ${item}`).join('\n')}\n\nCreated with Briefly. Check the original for context.${currentResult.truncated ? '\nThis brief covers the first 16,000 characters of the extracted page.' : ''}`;
+}
 copy.addEventListener('click', async () => {
   if (!currentResult) return;
-  const text = `${currentResult.title}\n${currentResult.url}\n\n${currentResult.summary}\n\n${currentResult.takeaways.map(item => `• ${item}`).join('\n')}`;
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(resultText());
     copy.textContent = 'Copied!';
-    document.querySelector('#copy-status').textContent = 'Summary copied to clipboard.';
+    $('#copy-status').textContent = 'Summary copied to clipboard.';
   } catch {
     copy.textContent = 'Select text to copy';
-    document.querySelector('#copy-status').textContent = 'Clipboard unavailable. Select the summary text and copy it manually.';
+    $('#copy-status').textContent = 'Clipboard unavailable. Select the summary text and copy it manually.';
+  }
+});
+
+$('#download-button').addEventListener('click', () => {
+  if (!currentResult) return;
+  const blobUrl = URL.createObjectURL(new Blob([resultText()], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = `briefly-${currentResult.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 70) || 'summary'}.txt`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  $('#copy-status').textContent = 'Your brief is ready to save as a text file.';
+});
+
+focusButton.addEventListener('click', () => {
+  setFocusMode(!document.body.classList.contains('focus-mode'));
+  scrollToElement(result);
+});
+function startNewBrief() {
+  setFocusMode(false);
+  input.value = '';
+  error.hidden = true;
+  input.removeAttribute('aria-invalid');
+  input.focus({ preventScroll: true });
+  scrollToElement($('#workspace'));
+}
+$('#new-brief-button').addEventListener('click', startNewBrief);
+document.querySelectorAll('a[href="#discover"], a[href="#workspace"], a[href="#url"]').forEach(link => {
+  link.addEventListener('click', () => setFocusMode(false));
+});
+$('#about-button').addEventListener('click', () => aboutDialog.showModal());
+$('#close-about').addEventListener('click', () => aboutDialog.close());
+$('#dialog-start').addEventListener('click', () => { aboutDialog.close(); startNewBrief(); });
+aboutDialog.addEventListener('click', event => {
+  if (event.target !== aboutDialog) return;
+  const rect = aboutDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) aboutDialog.close();
+});
+document.addEventListener('keydown', event => {
+  const typing = event.target instanceof HTMLElement && (event.target.matches('input, textarea, select') || event.target.isContentEditable);
+  if (event.key === '/' && !typing && !aboutDialog.open && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    event.preventDefault();
+    setFocusMode(false);
+    input.focus({ preventScroll: true });
+    scrollToElement($('#workspace'));
+  }
+  if (event.key === 'Escape' && !aboutDialog.open && document.body.classList.contains('focus-mode')) {
+    setFocusMode(false);
+    focusButton.focus({ preventScroll: true });
+    scrollToElement(result);
   }
 });

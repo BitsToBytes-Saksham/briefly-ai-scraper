@@ -6,6 +6,12 @@ A simple full-stack app that turns a public webpage into a concise AI summary an
 
 **Public repository:** https://github.com/BitsToBytes-Saksham/briefly-ai-scraper
 
+## Interface
+
+The interface pairs locally hosted DM Sans and Instrument Serif with a cobalt-and-lime palette, an interactive page/brief preview, and original SVG article illustrations. Features include a focused reading mode, plain-text downloads, copy, cancellation, and the `/` shortcut to focus the URL field. Motion respects the system's reduced-motion setting and can be paused with the header control. Only the motion preference is saved locally; summaries stay in memory for the current page session.
+
+Design research and references are documented in [DESIGN.md](DESIGN.md). Font licenses are included in `public/fonts/`.
+
 ## Stack
 
 - **Frontend:** responsive HTML, CSS, and vanilla JavaScript in `public/`.
