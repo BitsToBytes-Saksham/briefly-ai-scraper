@@ -22,7 +22,8 @@ button:disabled { cursor: wait; }
 a { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px; }
 [hidden] { display: none !important; }
-::selection { background: var(--lime); color: var(--ink); }
+::selection { background: #dcfa8a; color: #202128; }
+::highlight(sentence-trail) { background-color: #dcfa8a; color: #202128; text-shadow: none; }
 em { font-family: var(--serif); font-weight: 400; }
 .shell { width: min(1240px, calc(100% - 104px)); margin: auto; }
 .site-header { height: 112px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 24px; }

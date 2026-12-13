@@ -8,7 +8,9 @@ A simple full-stack app that turns a public webpage into a concise AI summary an
 
 ## Interface
 
-The interface pairs locally hosted DM Sans and Instrument Serif with a cobalt-and-lime palette, an interactive page/brief preview, and original SVG article illustrations. Features include a focused reading mode, plain-text downloads, copy, cancellation, and the `/` shortcut to focus the URL field. Motion respects the system's reduced-motion setting and can be paused with the header control. Only the motion preference is saved locally; summaries stay in memory for the current page session.
+The interface pairs locally hosted DM Sans and Instrument Serif with a cobalt-and-lime palette, an interactive page/brief preview, and original SVG article illustrations. Features include a focused reading mode, plain-text downloads, copy, cancellation, and the `/` shortcut to focus the URL field. Motion respects the system's reduced-motion setting and can be paused with the header control. Only theme and motion preferences are saved locally; summaries stay in memory for the current page session.
+
+The header's sun/moon button switches between light and charcoal dark themes. It follows the system preference until you choose a theme, then remembers your choice. Hover over a word to highlight its sentence from the beginning through that word in lime (`#DCFA8A`). The reading highlight works across inline formatting and line wraps, clears when you leave the text, and preserves ordinary text selection. It uses the CSS Custom Highlight API in current browsers; touch devices retain normal tap and selection behavior.
 
 Design research and references are documented in [DESIGN.md](DESIGN.md). Font licenses are included in `public/fonts/`.
 

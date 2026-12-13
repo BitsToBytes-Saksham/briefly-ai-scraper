@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A little less internet. A little more understanding. Turn a public article into a clear, thoughtful brief.">
   <meta name="theme-color" content="#f5f6f8">
+  <script src="/theme.js"></script>
   <title>Briefly — Read less. Know more.</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/themes.css">
   <script src="/app.js" defer></script>
+  <script src="/reading-highlight.js" type="module"></script>
 </head>
 <body>
   <a class="skip-link" href="#url">Skip to summarizer</a>
@@ -18,7 +21,10 @@
     <header class="site-header">
       <a class="wordmark" href="/" aria-label="Briefly home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>briefly<span class="brand-period">✳</span></a>
       <nav aria-label="Main navigation"><a href="#discover">Something to try</a><button id="about-button" type="button">How it works <span aria-hidden="true">+</span></button></nav>
-      <button id="motion-button" class="motion-button" type="button" aria-pressed="false" aria-label="Pause decorative motion"><span class="motion-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-label">Motion on</span></button>
+      <div class="header-actions">
+        <button id="theme-button" class="theme-button" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true"><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z"/></svg><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span><span id="theme-label">Dark</span></button>
+        <button id="motion-button" class="motion-button" type="button" aria-pressed="false" aria-label="Pause decorative motion"><span class="motion-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-label">Motion on</span></button>
+      </div>
     </header>
     <main>
       <section class="hero" aria-labelledby="hero-title">

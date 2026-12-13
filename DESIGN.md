@@ -29,6 +29,12 @@ The actual summarizer stays one click away. Article illustrations are working sh
 - Copy and `.txt` export include the original URL and long-page truncation notice.
 - Mobile layouts use a single column, larger input text, and compact horizontal discovery cards.
 
+## Themes and reading highlight
+
+Light and charcoal dark surfaces share the same visual hierarchy. The theme is applied before styles load to avoid a flash on reload. The header control is keyboard accessible, exposes its state, and stores an explicit preference locally.
+
+The user-supplied lime swatch was sampled as `#DCFA8A`. Hover highlighting paints a DOM Range from the start of the current sentence through the hovered word, including attached punctuation, with dark ink in both themes. `Intl.Segmenter` handles word/sentence boundaries. The CSS Custom Highlight API preserves document structure, inline emphasis, line wrapping, copy, and screen-reader content. The effect clears for selection, scrolling, pointer exit, and content changes, and does not intercept clicks.
+
 ## Assets
 
 DM Sans and Instrument Serif are self-hosted from their Fontsource packages. Their SIL Open Font License files are supplied in `public/fonts/`. Illustrations are inline SVG with no third-party asset requests. CSS handles motion; no animation framework or rendering engine is required.
